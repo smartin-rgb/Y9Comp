@@ -1,0 +1,1632 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>COMPRESSION QUEST // Year 9 Computing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=VT323&family=JetBrains+Mono:wght@400;600;800&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --bg-2: #11162a;
+    --panel: #161c33;
+    --line: #1f2748;
+    --ink: #e8eaf3;
+    --dim: #8a93b8;
+    --cyan: #00f0ff;
+    --pink: #ff2d95;
+    --lime: #39ff14;
+    --amber: #ffb800;
+    --red: #ff4d6d;
+    --purple: #b14aff;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'JetBrains Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      rgba(0, 240, 255, 0.025) 0px,
+      rgba(0, 240, 255, 0.025) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+    pointer-events: none;
+    z-index: 100;
+  }
+
+  body::after {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(0, 240, 255, 0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0, 240, 255, 0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+    mask-image: radial-gradient(ellipse at center, black 30%, transparent 80%);
+  }
+
+  .flash {
+    position: fixed; inset: 0;
+    background: var(--lime);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 90;
+    mix-blend-mode: screen;
+  }
+  .flash.go { animation: flash-anim 0.4s ease-out; }
+  .flash.bad { background: var(--red); }
+  @keyframes flash-anim {
+    0% { opacity: 0; }
+    20% { opacity: 0.25; }
+    100% { opacity: 0; }
+  }
+
+  .app {
+    position: relative;
+    z-index: 1;
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 28px 22px 60px;
+  }
+
+  header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    border-bottom: 2px solid var(--line);
+    padding-bottom: 18px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  .logo {
+    font-family: 'VT323', monospace;
+    font-size: 44px;
+    line-height: 1;
+    letter-spacing: 2px;
+    color: var(--cyan);
+    text-shadow: 0 0 14px rgba(0, 240, 255, 0.55);
+  }
+  .logo .slash { color: var(--pink); }
+  .subtitle {
+    color: var(--dim);
+    font-size: 12px;
+    letter-spacing: 3px;
+    margin-top: 4px;
+    text-transform: uppercase;
+  }
+
+  .hud {
+    display: flex;
+    gap: 10px;
+    font-family: 'VT323', monospace;
+    font-size: 22px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .hud .stat {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    padding: 8px 14px;
+    color: var(--ink);
+    transition: all 0.2s;
+  }
+  .hud .stat span { color: var(--lime); }
+  .hud .stat.score span { color: var(--amber); }
+  .hud .stat.streak {
+    color: var(--pink);
+    border-color: var(--pink);
+    box-shadow: 0 0 10px rgba(255, 45, 149, 0.3);
+  }
+  .hud .stat.streak.hot {
+    animation: pulse 0.6s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); box-shadow: 0 0 10px rgba(255, 45, 149, 0.3); }
+    50% { transform: scale(1.05); box-shadow: 0 0 18px rgba(255, 45, 149, 0.6); }
+  }
+  .hud .mute-btn {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    color: var(--cyan);
+    padding: 8px 12px;
+    cursor: pointer;
+    font-family: 'VT323', monospace;
+    font-size: 22px;
+    transition: all 0.15s;
+  }
+  .hud .mute-btn:hover { border-color: var(--cyan); }
+  .hud .mute-btn.muted { color: var(--dim); }
+
+  .progress {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 28px;
+  }
+  .progress .seg {
+    flex: 1;
+    height: 6px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    position: relative;
+    overflow: hidden;
+  }
+  .progress .seg.active {
+    background: var(--cyan);
+    box-shadow: 0 0 10px rgba(0, 240, 255, 0.5);
+  }
+  .progress .seg.done {
+    background: var(--lime);
+  }
+
+  .panel {
+    background: linear-gradient(180deg, var(--panel) 0%, var(--bg-2) 100%);
+    border: 1px solid var(--line);
+    padding: 32px 28px;
+    position: relative;
+    animation: panel-in 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+  }
+  @keyframes panel-in {
+    from { transform: translateY(20px); opacity: 0; }
+    to   { transform: translateY(0); opacity: 1; }
+  }
+  .panel::before {
+    content: '';
+    position: absolute;
+    top: -1px; left: -1px; right: -1px;
+    height: 2px;
+    background: linear-gradient(90deg, var(--cyan), var(--pink), var(--cyan));
+    background-size: 200% 100%;
+    animation: shimmer 4s linear infinite;
+  }
+  @keyframes shimmer {
+    0% { background-position: 0% 0%; }
+    100% { background-position: 200% 0%; }
+  }
+  .panel.shake { animation: shake 0.4s; }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    10% { transform: translateX(-8px) rotate(-0.3deg); }
+    20% { transform: translateX(8px) rotate(0.3deg); }
+    30% { transform: translateX(-6px); }
+    40% { transform: translateX(6px); }
+    50% { transform: translateX(-4px); }
+    60% { transform: translateX(4px); }
+    70% { transform: translateX(-2px); }
+    80% { transform: translateX(2px); }
+  }
+
+  .level-tag {
+    display: inline-block;
+    font-family: 'VT323', monospace;
+    color: var(--pink);
+    font-size: 18px;
+    letter-spacing: 2px;
+    margin-bottom: 6px;
+  }
+  h2.level-title {
+    font-family: 'VT323', monospace;
+    font-size: 38px;
+    color: var(--ink);
+    line-height: 1.05;
+    letter-spacing: 1px;
+    margin-bottom: 14px;
+  }
+  .level-brief {
+    color: var(--dim);
+    font-size: 14px;
+    line-height: 1.7;
+    margin-bottom: 24px;
+    max-width: 680px;
+  }
+  .level-brief b { color: var(--cyan); font-weight: 600; }
+  .level-brief code {
+    background: var(--bg);
+    padding: 2px 6px;
+    border: 1px solid var(--line);
+    color: var(--lime);
+    font-size: 13px;
+  }
+
+  .btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 600;
+    font-size: 13px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 12px 22px;
+    background: transparent;
+    color: var(--ink);
+    border: 1px solid var(--cyan);
+    cursor: pointer;
+    transition: all 0.15s ease;
+    position: relative;
+  }
+  .btn:hover:not(:disabled) {
+    background: var(--cyan);
+    color: var(--bg);
+    box-shadow: 0 0 16px rgba(0, 240, 255, 0.55);
+    transform: translateY(-1px);
+  }
+  .btn:active:not(:disabled) { transform: translateY(0); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn.pink { border-color: var(--pink); }
+  .btn.pink:hover:not(:disabled) { background: var(--pink); box-shadow: 0 0 16px rgba(255, 45, 149, 0.55); }
+  .btn.lime { border-color: var(--lime); }
+  .btn.lime:hover:not(:disabled) { background: var(--lime); color: var(--bg); box-shadow: 0 0 16px rgba(57, 255, 20, 0.55); }
+  .btn.big { padding: 16px 30px; font-size: 15px; }
+
+  .intro-hero {
+    text-align: center;
+    padding: 30px 0 10px;
+  }
+  .intro-hero h1 {
+    font-family: 'VT323', monospace;
+    font-size: 80px;
+    line-height: 0.95;
+    color: var(--cyan);
+    text-shadow: 0 0 24px rgba(0, 240, 255, 0.5);
+    letter-spacing: 3px;
+    animation: glitch 5s infinite;
+  }
+  .intro-hero h1 .pink { color: var(--pink); text-shadow: 0 0 24px rgba(255, 45, 149, 0.5); }
+  @keyframes glitch {
+    0%, 92%, 100% { transform: translate(0); }
+    93% { transform: translate(-2px, 1px); }
+    94% { transform: translate(2px, -1px); }
+    95% { transform: translate(-1px, 2px); }
+    96% { transform: translate(1px, 0); }
+  }
+  .intro-hero p.tag {
+    color: var(--dim);
+    font-size: 13px;
+    letter-spacing: 4px;
+    margin: 8px 0 28px;
+  }
+  .intro-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 14px;
+    margin: 28px 0;
+  }
+  .intro-card {
+    background: var(--bg);
+    border: 1px solid var(--line);
+    padding: 18px;
+    text-align: left;
+    transition: all 0.2s;
+  }
+  .intro-card:hover {
+    border-color: var(--cyan);
+    transform: translateY(-2px);
+  }
+  .intro-card .num {
+    font-family: 'VT323', monospace;
+    color: var(--pink);
+    font-size: 28px;
+    line-height: 1;
+  }
+  .intro-card .ttl {
+    color: var(--cyan);
+    font-size: 12px;
+    letter-spacing: 2px;
+    margin: 6px 0 8px;
+  }
+  .intro-card .dsc {
+    font-size: 12px;
+    color: var(--dim);
+    line-height: 1.6;
+  }
+
+  .file-display {
+    background: var(--bg);
+    border: 1px solid var(--line);
+    padding: 36px 24px;
+    text-align: center;
+    margin-bottom: 22px;
+  }
+  .file-icon {
+    font-family: 'VT323', monospace;
+    font-size: 64px;
+    color: var(--cyan);
+    letter-spacing: 2px;
+    line-height: 1;
+  }
+  .file-name {
+    font-size: 14px;
+    color: var(--ink);
+    margin: 10px 0 4px;
+    font-weight: 600;
+  }
+  .file-desc {
+    font-size: 12px;
+    color: var(--dim);
+    max-width: 480px;
+    margin: 0 auto;
+    line-height: 1.6;
+  }
+  .bin-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  .bin {
+    border: 2px dashed var(--line);
+    background: var(--bg);
+    padding: 22px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .bin:hover:not(.disabled) {
+    border-style: solid;
+    transform: translateY(-2px);
+  }
+  .bin.lossy:hover:not(.disabled) {
+    border-color: var(--pink);
+    box-shadow: 0 0 18px rgba(255, 45, 149, 0.3);
+  }
+  .bin.lossless:hover:not(.disabled) {
+    border-color: var(--lime);
+    box-shadow: 0 0 18px rgba(57, 255, 20, 0.3);
+  }
+  .bin .label {
+    font-family: 'VT323', monospace;
+    font-size: 30px;
+    letter-spacing: 2px;
+    color: var(--ink);
+  }
+  .bin.lossy .label { color: var(--pink); }
+  .bin.lossless .label { color: var(--lime); }
+  .bin .sub {
+    font-size: 11px;
+    color: var(--dim);
+    margin-top: 4px;
+    letter-spacing: 1px;
+  }
+
+  .data-strip {
+    background: var(--bg);
+    border: 1px solid var(--line);
+    padding: 28px 18px;
+    text-align: center;
+    margin-bottom: 18px;
+    overflow-x: auto;
+  }
+  .strip-cells {
+    display: inline-flex;
+    gap: 4px;
+    flex-wrap: nowrap;
+  }
+  .cell {
+    width: 38px; height: 38px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'VT323', monospace;
+    font-size: 24px;
+    font-weight: bold;
+    color: var(--bg);
+    border: 1px solid rgba(0,0,0,0.3);
+    animation: cell-in 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.4) backwards;
+  }
+  @keyframes cell-in {
+    from { transform: scale(0); opacity: 0; }
+    to   { transform: scale(1); opacity: 1; }
+  }
+  .cell.B { background: #2b6dff; color: white; }
+  .cell.W { background: #f0f0f0; color: #222; }
+  .cell.R { background: #ff3b3b; color: white; }
+  .cell.G { background: #2ecc71; color: white; }
+  .cell.Y { background: #ffd400; color: #222; }
+  .cell.K { background: #1a1a1a; color: var(--cyan); border-color: var(--line); }
+  .cell.O { background: #ff8800; color: white; }
+  .cell.P { background: #b14aff; color: white; }
+
+  .strip-label {
+    font-size: 11px;
+    color: var(--dim);
+    margin-top: 12px;
+    letter-spacing: 2px;
+  }
+
+  .input-area { margin-bottom: 18px; }
+  .input-area label {
+    display: block;
+    font-size: 11px;
+    color: var(--cyan);
+    letter-spacing: 2px;
+    margin-bottom: 8px;
+  }
+  .input-area input {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    color: var(--lime);
+    font-family: 'VT323', monospace;
+    font-size: 28px;
+    letter-spacing: 3px;
+    padding: 14px 16px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .input-area input:focus {
+    border-color: var(--cyan);
+    box-shadow: 0 0 12px rgba(0, 240, 255, 0.3);
+  }
+  .input-hint {
+    font-size: 11px;
+    color: var(--dim);
+    margin-top: 6px;
+    line-height: 1.5;
+  }
+  .input-hint code {
+    background: var(--bg);
+    padding: 1px 5px;
+    border: 1px solid var(--line);
+    color: var(--amber);
+  }
+
+  .pixel-grid {
+    display: grid;
+    gap: 0;
+    margin: 0 auto 16px;
+    border: 1px solid var(--line);
+    background: var(--line);
+    width: fit-content;
+  }
+  .pixel {
+    width: 32px; height: 32px;
+    border: 1px solid rgba(0,0,0,0.15);
+  }
+  .pixel.B { background: #2b6dff; }
+  .pixel.W { background: #f0f0f0; }
+  .pixel.K { background: #111; }
+  .pixel.R { background: #ff3b3b; }
+  .pixel.G { background: #2ecc71; }
+  .pixel.Y { background: #ffd400; }
+
+  .grid-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 10px;
+    margin-top: 14px;
+  }
+  .stat-card {
+    background: var(--bg);
+    border: 1px solid var(--line);
+    padding: 12px 14px;
+  }
+  .stat-card .lbl {
+    font-size: 10px;
+    color: var(--dim);
+    letter-spacing: 2px;
+  }
+  .stat-card .val {
+    font-family: 'VT323', monospace;
+    font-size: 28px;
+    color: var(--cyan);
+    line-height: 1.1;
+  }
+  .stat-card.good .val { color: var(--lime); }
+  .stat-card.bad .val { color: var(--red); }
+
+  .choices {
+    display: grid;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  .choice {
+    background: var(--bg);
+    border: 1px solid var(--line);
+    padding: 16px 18px;
+    text-align: left;
+    color: var(--ink);
+    cursor: pointer;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .choice:hover:not(.disabled) {
+    border-color: var(--cyan);
+    background: rgba(0, 240, 255, 0.06);
+    transform: translateX(4px);
+  }
+  .choice .key {
+    font-family: 'VT323', monospace;
+    font-size: 22px;
+    color: var(--pink);
+    width: 24px;
+  }
+  .choice.correct {
+    border-color: var(--lime);
+    background: rgba(57, 255, 20, 0.08);
+  }
+  .choice.correct .key { color: var(--lime); }
+  .choice.wrong {
+    border-color: var(--red);
+    background: rgba(255, 77, 109, 0.08);
+  }
+  .choice.wrong .key { color: var(--red); }
+  .choice.disabled { cursor: default; }
+
+  .pattern-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+  .pattern-card {
+    background: var(--bg);
+    border: 1px solid var(--line);
+    padding: 16px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .pattern-card:hover:not(.disabled) {
+    border-color: var(--cyan);
+    transform: translateY(-2px);
+  }
+  .pattern-card.disabled { cursor: default; }
+  .pattern-card.correct { border-color: var(--lime); background: rgba(57, 255, 20, 0.08); }
+  .pattern-card.wrong { border-color: var(--red); background: rgba(255, 77, 109, 0.08); }
+  .mini-grid {
+    display: inline-grid;
+    gap: 0;
+    margin: 0 auto 10px;
+    border: 1px solid var(--line);
+  }
+  .mini-pixel {
+    width: 14px; height: 14px;
+  }
+  .pattern-name {
+    font-size: 11px;
+    color: var(--dim);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .feedback {
+    border: 1px solid var(--line);
+    padding: 18px 20px;
+    margin-top: 18px;
+    background: var(--bg);
+    animation: pop 0.25s ease-out;
+  }
+  @keyframes pop {
+    from { transform: translateY(8px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+  .feedback.correct {
+    border-color: var(--lime);
+    box-shadow: 0 0 16px rgba(57, 255, 20, 0.18);
+  }
+  .feedback.wrong {
+    border-color: var(--red);
+    box-shadow: 0 0 16px rgba(255, 77, 109, 0.18);
+  }
+  .feedback .verdict {
+    font-family: 'VT323', monospace;
+    font-size: 28px;
+    letter-spacing: 2px;
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+  .feedback.correct .verdict { color: var(--lime); }
+  .feedback.wrong .verdict { color: var(--red); }
+  .feedback .explain {
+    font-size: 13px;
+    color: var(--ink);
+    line-height: 1.7;
+  }
+  .feedback .explain b { color: var(--cyan); }
+
+  .actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 22px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .round-info {
+    font-size: 11px;
+    color: var(--dim);
+    letter-spacing: 2px;
+  }
+  .round-info span { color: var(--amber); }
+
+  .victory {
+    text-align: center;
+    padding: 40px 20px;
+  }
+  .victory h1 {
+    font-family: 'VT323', monospace;
+    font-size: 76px;
+    line-height: 1;
+    color: var(--lime);
+    text-shadow: 0 0 24px rgba(57, 255, 20, 0.5);
+    letter-spacing: 3px;
+    margin-bottom: 14px;
+  }
+  .victory .score-big {
+    font-family: 'VT323', monospace;
+    font-size: 90px;
+    color: var(--amber);
+    line-height: 1;
+    margin: 20px 0;
+    text-shadow: 0 0 20px rgba(255, 184, 0, 0.4);
+  }
+  .victory .grade {
+    display: inline-block;
+    font-family: 'VT323', monospace;
+    font-size: 32px;
+    padding: 8px 24px;
+    border: 2px solid var(--cyan);
+    color: var(--cyan);
+    letter-spacing: 4px;
+    margin-bottom: 22px;
+  }
+  .victory .takeaways {
+    text-align: left;
+    max-width: 600px;
+    margin: 24px auto;
+    padding: 18px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+  }
+  .victory .takeaways h3 {
+    font-family: 'VT323', monospace;
+    font-size: 22px;
+    color: var(--pink);
+    letter-spacing: 2px;
+    margin-bottom: 10px;
+  }
+  .victory .takeaways ul { list-style: none; }
+  .victory .takeaways li {
+    padding: 6px 0 6px 22px;
+    position: relative;
+    font-size: 13px;
+    color: var(--ink);
+    line-height: 1.5;
+  }
+  .victory .takeaways li::before {
+    content: '>>';
+    position: absolute;
+    left: 0;
+    color: var(--cyan);
+  }
+
+  @keyframes float-up {
+    0% { transform: translateY(0) scale(0.8); opacity: 1; }
+    20% { transform: translateY(-10px) scale(1.1); opacity: 1; }
+    100% { transform: translateY(-70px) scale(1); opacity: 0; }
+  }
+  .score-pop {
+    position: fixed;
+    font-family: 'VT323', monospace;
+    font-size: 36px;
+    color: var(--lime);
+    pointer-events: none;
+    z-index: 200;
+    text-shadow: 0 0 12px currentColor;
+    animation: float-up 1.1s ease-out forwards;
+    font-weight: bold;
+  }
+
+  @keyframes streak-banner {
+    0% { transform: translate(-50%, -50%) scale(0); opacity: 0; }
+    20% { transform: translate(-50%, -50%) scale(1.2); opacity: 1; }
+    80% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+    100% { transform: translate(-50%, -50%) scale(0.95); opacity: 0; }
+  }
+  .streak-banner {
+    position: fixed;
+    top: 50%; left: 50%;
+    font-family: 'VT323', monospace;
+    font-size: 80px;
+    color: var(--pink);
+    text-shadow: 0 0 30px rgba(255, 45, 149, 0.8), 0 0 60px rgba(255, 45, 149, 0.4);
+    letter-spacing: 4px;
+    pointer-events: none;
+    z-index: 200;
+    animation: streak-banner 1.5s ease-out forwards;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .streak-banner .sub {
+    display: block;
+    font-size: 28px;
+    color: var(--amber);
+    letter-spacing: 6px;
+    margin-top: 4px;
+  }
+
+  .particle {
+    position: fixed;
+    width: 8px; height: 8px;
+    pointer-events: none;
+    z-index: 199;
+    border-radius: 1px;
+  }
+
+  @media (max-width: 640px) {
+    .logo { font-size: 32px; }
+    h2.level-title { font-size: 28px; }
+    .intro-hero h1 { font-size: 44px; }
+    .victory h1 { font-size: 52px; }
+    .victory .score-big { font-size: 64px; }
+    .pixel { width: 24px; height: 24px; }
+    .cell { width: 28px; height: 28px; font-size: 18px; }
+    .bin-row { grid-template-columns: 1fr; }
+    .streak-banner { font-size: 50px; }
+    .streak-banner .sub { font-size: 18px; }
+  }
+</style>
+</head>
+<body>
+<div class="flash" id="flash"></div>
+<div class="app">
+
+  <header>
+    <div>
+      <div class="logo">COMPRESSION<span class="slash">//</span>QUEST</div>
+      <div class="subtitle">Year 9 Computing · Lossy · Lossless · RLE</div>
+    </div>
+    <div class="hud">
+      <div class="stat">LVL <span id="hudLevel">0</span>/5</div>
+      <div class="stat score">PTS <span id="hudScore">0</span></div>
+      <div class="stat streak" id="hudStreak" style="display:none;">x<span id="hudStreakNum">0</span></div>
+      <button class="mute-btn" id="muteBtn" onclick="toggleMute()" title="Toggle sound">[ &#9834; ]</button>
+    </div>
+  </header>
+
+  <div class="progress" id="progressBar"></div>
+
+  <main id="stage"></main>
+
+</div>
+
+<script>
+/* ===========================================================
+   AUDIO — Web Audio API generates all sounds programmatically
+   =========================================================== */
+let audioCtx = null;
+let muted = false;
+
+function ensureAudio(){
+  if (!audioCtx){
+    try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+    catch(e) { return null; }
+  }
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+
+function tone(freq, duration=0.1, type='square', volume=0.08, when=0){
+  if (muted) return;
+  const ctx = ensureAudio();
+  if (!ctx) return;
+  const t0 = ctx.currentTime + when;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, t0);
+  gain.gain.setValueAtTime(0, t0);
+  gain.gain.linearRampToValueAtTime(volume, t0 + 0.005);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
+  osc.connect(gain).connect(ctx.destination);
+  osc.start(t0);
+  osc.stop(t0 + duration + 0.02);
+}
+
+function sweep(fromFreq, toFreq, duration=0.2, type='sawtooth', volume=0.06){
+  if (muted) return;
+  const ctx = ensureAudio();
+  if (!ctx) return;
+  const t0 = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(fromFreq, t0);
+  osc.frequency.exponentialRampToValueAtTime(toFreq, t0 + duration);
+  gain.gain.setValueAtTime(0, t0);
+  gain.gain.linearRampToValueAtTime(volume, t0 + 0.01);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
+  osc.connect(gain).connect(ctx.destination);
+  osc.start(t0);
+  osc.stop(t0 + duration + 0.02);
+}
+
+const SFX = {
+  click:    () => tone(700, 0.04, 'square', 0.05),
+  type:     () => tone(1200, 0.02, 'square', 0.03),
+  correct:  () => {
+    tone(523, 0.10, 'square', 0.07, 0);
+    tone(659, 0.10, 'square', 0.07, 0.08);
+    tone(784, 0.18, 'square', 0.08, 0.16);
+  },
+  wrong:    () => sweep(330, 110, 0.35, 'sawtooth', 0.05),
+  streak:   () => {
+    tone(784,  0.08, 'square', 0.07, 0);
+    tone(988,  0.08, 'square', 0.07, 0.07);
+    tone(1175, 0.08, 'square', 0.07, 0.14);
+    tone(1568, 0.20, 'square', 0.08, 0.21);
+  },
+  levelup:  () => {
+    tone(523,  0.10, 'square', 0.07, 0);
+    tone(659,  0.10, 'square', 0.07, 0.08);
+    tone(784,  0.10, 'square', 0.07, 0.16);
+    tone(1047, 0.30, 'square', 0.09, 0.24);
+  },
+  victory:  () => {
+    const notes = [523, 659, 784, 1047, 988, 1047, 1319, 1568];
+    notes.forEach((f, i) => tone(f, i === 7 ? 0.45 : 0.12, 'square', 0.08, i * 0.12));
+  },
+  intro:    () => {
+    tone(440, 0.08, 'square', 0.06, 0);
+    tone(659, 0.08, 'square', 0.06, 0.08);
+    tone(880, 0.18, 'square', 0.07, 0.16);
+  }
+};
+
+function toggleMute(){
+  muted = !muted;
+  const btn = document.getElementById('muteBtn');
+  btn.innerHTML = muted ? '[ X ]' : '[ &#9834; ]';
+  btn.classList.toggle('muted', muted);
+  if (!muted) SFX.click();
+}
+
+/* ===========================================================
+   PARTICLES & VISUAL FX
+   =========================================================== */
+const PARTICLE_COLORS = ['#39ff14', '#00f0ff', '#ff2d95', '#ffb800', '#b14aff'];
+
+function burst(x, y, count=14, color=null){
+  for (let i = 0; i < count; i++){
+    const p = document.createElement('div');
+    p.className = 'particle';
+    const c = color || PARTICLE_COLORS[Math.floor(Math.random() * PARTICLE_COLORS.length)];
+    p.style.background = c;
+    p.style.boxShadow = '0 0 8px ' + c;
+    p.style.left = x + 'px';
+    p.style.top = y + 'px';
+    const angle = (Math.PI * 2 * i) / count + Math.random() * 0.5;
+    const speed = 60 + Math.random() * 80;
+    const dx = Math.cos(angle) * speed;
+    const dy = Math.sin(angle) * speed - 20;
+    const lifeMs = 700 + Math.random() * 400;
+    document.body.appendChild(p);
+    p.animate([
+      { transform: 'translate(0,0) scale(1)', opacity: 1 },
+      { transform: `translate(${dx}px, ${dy + 80}px) scale(0.2)`, opacity: 0 }
+    ], { duration: lifeMs, easing: 'cubic-bezier(0.2, 0.5, 0.4, 1)' });
+    setTimeout(() => p.remove(), lifeMs);
+  }
+}
+
+function flashScreen(bad=false){
+  const el = document.getElementById('flash');
+  el.classList.toggle('bad', bad);
+  el.classList.remove('go');
+  void el.offsetWidth;
+  el.classList.add('go');
+}
+
+function shakePanel(){
+  const p = document.querySelector('.panel');
+  if (!p) return;
+  p.classList.remove('shake');
+  void p.offsetWidth;
+  p.classList.add('shake');
+}
+
+function streakBanner(streak){
+  const banner = document.createElement('div');
+  banner.className = 'streak-banner';
+  let label = `x${streak} STREAK!`;
+  let sub = 'BONUS POINTS';
+  if (streak >= 7) { label = 'UNSTOPPABLE!'; sub = `x${streak} COMBO`; }
+  else if (streak >= 5) { label = 'ON FIRE!'; sub = `x${streak} COMBO`; }
+  banner.innerHTML = `${label}<span class="sub">${sub}</span>`;
+  document.body.appendChild(banner);
+  setTimeout(() => banner.remove(), 1500);
+}
+
+/* ===========================================================
+   GAME STATE
+   =========================================================== */
+const state = {
+  level: 0,
+  score: 0,
+  streak: 0,
+  bestStreak: 0,
+  answered: false,
+  l1: { idx: 0 },
+  l2: { idx: 0 },
+  l3: { idx: 0 },
+  l4: { idx: 0 },
+  l5: { idx: 0 },
+};
+
+const FILES = [
+  { name: 'photo.JPEG', icon: '[ JPG ]', desc: "A holiday photo straight from your phone's camera roll.", lossy: true,
+    why: "JPEG is the classic <b>lossy</b> format for photos. It throws away fine detail your eyes barely notice — saving huge amounts of space at the cost of some quality." },
+  { name: 'logo.PNG', icon: '[ PNG ]', desc: "A school logo with crisp lines and flat colours.", lossy: false,
+    why: "PNG is <b>lossless</b>. Every pixel is preserved exactly — perfect for logos, screenshots, and graphics where sharp edges matter." },
+  { name: 'song.MP3', icon: '[ MP3 ]', desc: "A 4-minute track downloaded from a music app.", lossy: true,
+    why: "MP3 is <b>lossy</b> audio. It removes sounds humans struggle to hear (psychoacoustic masking), shrinking files dramatically." },
+  { name: 'archive.ZIP', icon: '[ ZIP ]', desc: "A folder of homework files compressed for emailing.", lossy: false,
+    why: "ZIP must be <b>lossless</b> — your essay can't come back with words missing! It uses clever pattern-spotting to shrink files without losing a byte." },
+  { name: 'movie.MP4', icon: '[ MP4 ]', desc: "A streaming video — 90 minutes, 1080p.", lossy: true,
+    why: "MP4 (H.264/H.265) is <b>lossy</b>. Without it, video streaming would be impossible — uncompressed 1080p video would be over 100GB per movie." },
+  { name: 'master.FLAC', icon: '[ FLAC ]', desc: "A studio recording loved by audiophiles.", lossy: false,
+    why: "FLAC is <b>lossless</b> audio — every sample is preserved. Files are bigger than MP3 but quality is identical to the original." },
+  { name: 'document.TXT', icon: '[ TXT ]', desc: "Your coursework saved as plain text.", lossy: false,
+    why: "Text files are stored <b>lossless</b>. You'd never accept losing words to save space — accuracy is everything." },
+  { name: 'snap.GIF', icon: '[ GIF ]', desc: "A short looping meme animation.", lossy: false,
+    why: "GIF is <b>lossless</b> — pixels stay exact. The reason GIFs look limited is its 256-colour palette, not lossy compression." },
+];
+
+const ENCODE_ROUNDS = [
+  { strip: 'BBBWWBBBBBW', answer: '3B2W5B1W',
+    explain: "Three blue, two white, five blue, one white. Each <b>run</b> becomes <code>countLetter</code>." },
+  { strip: 'RRRRRGGGGYYYY', answer: '5R4G4Y',
+    explain: "Five reds, four greens, four yellows. Big runs = great compression: 13 cells stored as 6 characters." },
+  { strip: 'BWBWBWBW', answer: '1B1W1B1W1B1W1B1W',
+    explain: "Watch out! Alternating colours have <b>no runs longer than one</b>. The encoded version is actually <i>longer</i> than the original — RLE makes this <b>worse</b>." },
+];
+
+const GRIDS = [
+  {
+    rows: [
+      'BBBBBBBB','BBBBBBBB','BBWWWWBB','BWWWWWWB',
+      'BWWWWWWB','BBWWWWBB','BBBBBBBB','BBBBBBBB'
+    ],
+    question: 'How many runs are in row 3 of this image?',
+    options: [
+      { text: '3 runs (BB, WWWW, BB)', correct: true },
+      { text: '8 runs — one per pixel', correct: false },
+      { text: '2 runs — Blue and White', correct: false },
+      { text: '6 runs', correct: false },
+    ],
+    explain: "Row 3 is <code>BBWWWWBB</code>. We count <b>changes</b>: 2 blue, 4 white, 2 blue = <b>3 runs</b>. RLE stores it as <code>2B4W2B</code> — six characters instead of eight pixels."
+  },
+];
+
+function countRuns(arr){
+  let runs = 0, prev = null;
+  for (const v of arr){ if (v !== prev){ runs++; prev = v; } }
+  return runs;
+}
+const PATTERN_ROUND = {
+  question: "Which 6x6 image will RLE compress BEST?",
+  patterns: [
+    { name: 'Solid block', grid: Array(36).fill('B'), best: true,
+      explain: "<b>Solid block</b> is the dream case for RLE. The whole 36-pixel image stores as just <code>36B</code> - a single run! Massive saving." },
+    { name: 'Two halves', grid: [...Array(18).fill('B'), ...Array(18).fill('W')] },
+    { name: 'Checkerboard', grid: Array.from({length:36}, (_,i) => ((Math.floor(i/6)+i)%2 ? 'W' : 'B')) },
+    { name: 'Random noise', grid: Array.from({length:36}, () => 'BWRGY'[Math.floor(Math.random()*5)]) },
+  ]
+};
+PATTERN_ROUND.patterns.forEach(p => { p.runs = countRuns(p.grid); });
+
+const DECODE_ROUNDS = [
+  { code: '5A3B2C', answer: 'AAAAABBBCC',
+    explain: "Reading the code: 5 As, 3 Bs, 2 Cs - <code>AAAAABBBCC</code>. Decoding is just RLE in reverse - and because it's lossless, we get back the EXACT original." },
+  { code: '4W1K4W1K4W', answer: 'WWWWKWWWWKWWWW',
+    explain: "This could be a row from an old printer test pattern: white-black-white-black-white. RLE rebuilds it perfectly - that's what 'lossless' means." },
+];
+
+const $ = sel => document.querySelector(sel);
+const stage = $('#stage');
+
+function updateHUD(){
+  $('#hudLevel').textContent = state.level;
+  $('#hudScore').textContent = state.score;
+  const streakEl = $('#hudStreak');
+  if (state.streak >= 2){
+    streakEl.style.display = '';
+    $('#hudStreakNum').textContent = state.streak;
+    streakEl.classList.toggle('hot', state.streak >= 4);
+  } else {
+    streakEl.style.display = 'none';
+    streakEl.classList.remove('hot');
+  }
+  const bar = $('#progressBar');
+  bar.innerHTML = '';
+  for (let i = 1; i <= 5; i++){
+    const seg = document.createElement('div');
+    seg.className = 'seg' + (i < state.level ? ' done' : i === state.level ? ' active' : '');
+    bar.appendChild(seg);
+  }
+}
+
+function awardCorrect(basePoints, evt){
+  state.streak++;
+  if (state.streak > state.bestStreak) state.bestStreak = state.streak;
+  let bonus = 0;
+  if (state.streak === 3) bonus = 5;
+  else if (state.streak === 5) bonus = 10;
+  else if (state.streak === 7) bonus = 15;
+  state.score += basePoints + bonus;
+  updateHUD();
+
+  SFX.correct();
+  flashScreen(false);
+
+  const x = evt && evt.clientX ? evt.clientX : window.innerWidth / 2;
+  const y = evt && evt.clientY ? evt.clientY : 200;
+  const pop = document.createElement('div');
+  pop.className = 'score-pop';
+  pop.textContent = '+' + basePoints;
+  pop.style.left = x + 'px';
+  pop.style.top = y + 'px';
+  document.body.appendChild(pop);
+  setTimeout(() => pop.remove(), 1100);
+
+  burst(x, y, 16);
+
+  if (bonus > 0){
+    setTimeout(() => {
+      streakBanner(state.streak);
+      SFX.streak();
+      const bonusPop = document.createElement('div');
+      bonusPop.className = 'score-pop';
+      bonusPop.textContent = '+' + bonus + ' BONUS!';
+      bonusPop.style.color = 'var(--pink)';
+      bonusPop.style.left = (window.innerWidth/2) + 'px';
+      bonusPop.style.top = (window.innerHeight/2 + 80) + 'px';
+      document.body.appendChild(bonusPop);
+      setTimeout(() => bonusPop.remove(), 1100);
+    }, 350);
+  }
+}
+
+function awardWrong(){
+  state.streak = 0;
+  updateHUD();
+  SFX.wrong();
+  flashScreen(true);
+  shakePanel();
+}
+
+function feedback(correct, html){
+  const div = document.createElement('div');
+  div.className = 'feedback ' + (correct ? 'correct' : 'wrong');
+  div.innerHTML = `
+    <div class="verdict">${correct ? '>> CORRECT' : '>> NOT QUITE'}</div>
+    <div class="explain">${html}</div>
+  `;
+  return div;
+}
+
+document.addEventListener('click', (e) => {
+  if (e.target.closest('.btn, .bin, .choice, .pattern-card, .intro-card')) {
+    SFX.click();
+  }
+});
+
+/* ===========================================================
+   INTRO SCREEN
+   =========================================================== */
+function renderIntro(){
+  state.level = 0;
+  state.score = 0;
+  state.streak = 0;
+  state.bestStreak = 0;
+  state.l1.idx = state.l2.idx = state.l3.idx = state.l4.idx = state.l5.idx = 0;
+  updateHUD();
+  stage.innerHTML = `
+    <div class="panel">
+      <div class="intro-hero">
+        <h1>READY <span class="pink">PLAYER</span> 9?</h1>
+        <p class="tag">FIVE LEVELS &middot; ONE COMPRESSION CHAMPION</p>
+      </div>
+      <p class="level-brief" style="text-align:center; margin-left:auto; margin-right:auto;">
+        You're about to learn how computers shrink images, sounds and files - without you even noticing. Sort file types, encode runs, decode pixels, and find out where compression brilliantly works (and where it spectacularly fails). Build a streak for bonus points!
+      </p>
+      <div class="intro-cards">
+        <div class="intro-card"><div class="num">01</div><div class="ttl">SORTING</div><div class="dsc">Lossy or lossless? Decide which files can afford to lose data.</div></div>
+        <div class="intro-card"><div class="num">02</div><div class="ttl">ENCODE</div><div class="dsc">Apply Run-Length Encoding to colour strips.</div></div>
+        <div class="intro-card"><div class="num">03</div><div class="ttl">PIXELS</div><div class="dsc">Count runs in real image rows.</div></div>
+        <div class="intro-card"><div class="num">04</div><div class="ttl">PATTERNS</div><div class="dsc">Spot when RLE wins - and when it loses.</div></div>
+        <div class="intro-card"><div class="num">05</div><div class="ttl">DECODE</div><div class="dsc">Rebuild data from compressed code.</div></div>
+      </div>
+      <div style="text-align:center; margin-top:14px;">
+        <button class="btn lime big" onclick="introStart()">>> START GAME</button>
+        <p style="margin-top:14px; color:var(--dim); font-size:11px; letter-spacing:2px;">
+          TAP THE NOTE ICON TO MUTE &middot; 3-IN-A-ROW = BONUS POINTS
+        </p>
+      </div>
+    </div>
+  `;
+}
+
+function introStart(){
+  ensureAudio();
+  SFX.intro();
+  setTimeout(() => startLevel(1), 300);
+}
+
+/* ===========================================================
+   LEVEL 1
+   =========================================================== */
+function renderLevel1(){
+  state.answered = false;
+  const file = FILES[state.l1.idx];
+  if (!file) return startLevel(2);
+
+  stage.innerHTML = `
+    <div class="panel">
+      <div class="level-tag">// LEVEL 01</div>
+      <h2 class="level-title">LOSSY OR LOSSLESS?</h2>
+      <p class="level-brief">
+        <b>Lossy</b> compression throws away some data to save space - fine for photos, music and video where the eye/ear can't tell.
+        <b>Lossless</b> compression keeps every bit - essential when accuracy matters (text, code, archives).
+        Click the right bin for each file.
+      </p>
+
+      <div class="file-display">
+        <div class="file-icon">${file.icon}</div>
+        <div class="file-name">${file.name}</div>
+        <div class="file-desc">${file.desc}</div>
+      </div>
+
+      <div class="bin-row">
+        <div class="bin lossy" onclick="answerL1(true, event)">
+          <div class="label">[ LOSSY ]</div>
+          <div class="sub">data is sacrificed for size</div>
+        </div>
+        <div class="bin lossless" onclick="answerL1(false, event)">
+          <div class="label">[ LOSSLESS ]</div>
+          <div class="sub">every bit preserved</div>
+        </div>
+      </div>
+
+      <div id="feedbackSlot"></div>
+
+      <div class="actions">
+        <div class="round-info">FILE <span>${state.l1.idx + 1}</span> / ${FILES.length}</div>
+        <button class="btn" id="nextBtn" disabled onclick="advanceL1()">NEXT >></button>
+      </div>
+    </div>
+  `;
+}
+
+function answerL1(saidLossy, evt){
+  if (state.answered) return;
+  state.answered = true;
+  const file = FILES[state.l1.idx];
+  const correct = (saidLossy === file.lossy);
+  document.querySelectorAll('.bin').forEach(b => b.classList.add('disabled'));
+  if (correct){
+    awardCorrect(10, evt);
+    document.querySelector(saidLossy ? '.bin.lossy' : '.bin.lossless').style.borderStyle = 'solid';
+    document.querySelector(saidLossy ? '.bin.lossy' : '.bin.lossless').style.boxShadow = '0 0 18px rgba(57,255,20,0.45)';
+  } else {
+    awardWrong();
+  }
+  $('#feedbackSlot').appendChild(feedback(correct, file.why));
+  $('#nextBtn').disabled = false;
+}
+
+function advanceL1(){
+  state.l1.idx++;
+  if (state.l1.idx >= FILES.length){
+    SFX.levelup();
+    setTimeout(() => startLevel(2), 350);
+  } else {
+    renderLevel1();
+  }
+}
+
+/* ===========================================================
+   LEVEL 2
+   =========================================================== */
+function renderLevel2(){
+  state.answered = false;
+  const round = ENCODE_ROUNDS[state.l2.idx];
+  if (!round) return startLevel(3);
+
+  const cells = round.strip.split('').map((c, i) =>
+    `<div class="cell ${c}" style="animation-delay:${i*0.04}s">${c}</div>`
+  ).join('');
+
+  stage.innerHTML = `
+    <div class="panel">
+      <div class="level-tag">// LEVEL 02</div>
+      <h2 class="level-title">RUN-LENGTH ENCODING</h2>
+      <p class="level-brief">
+        RLE looks at a row of pixels and replaces each <b>run</b> (a streak of the same value) with a count + the value.
+        Example: <code>AAABB</code> becomes <code>3A2B</code>. Encode the strip below.
+      </p>
+
+      <div class="data-strip">
+        <div class="strip-cells">${cells}</div>
+        <div class="strip-label">// ${round.strip.length} CELLS &middot; ENCODE THE RUNS</div>
+      </div>
+
+      <div class="input-area">
+        <label>>> ENCODED OUTPUT</label>
+        <input type="text" id="rleInput" placeholder="e.g. 3B2W5B1W" autocomplete="off" spellcheck="false" />
+        <div class="input-hint">Format: count + letter, repeated. Spaces and commas are OK. Example: <code>3B 2W 5B 1W</code></div>
+      </div>
+
+      <div id="feedbackSlot"></div>
+
+      <div class="actions">
+        <div class="round-info">ROUND <span>${state.l2.idx + 1}</span> / ${ENCODE_ROUNDS.length}</div>
+        <div style="display:flex; gap:10px;">
+          <button class="btn pink" id="checkBtn" onclick="checkL2(event)">CHECK</button>
+          <button class="btn" id="nextBtn" disabled onclick="advanceL2()">NEXT >></button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  const input = $('#rleInput');
+  input.focus();
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter'){
+      if (!state.answered) checkL2(e);
+      else advanceL2();
+    } else if (e.key.length === 1){
+      SFX.type();
+    }
+  });
+}
+
+function normaliseRLE(s){
+  return s.toUpperCase().replace(/[\s,]/g, '');
+}
+
+function checkL2(evt){
+  if (state.answered) return;
+  const round = ENCODE_ROUNDS[state.l2.idx];
+  const userAns = normaliseRLE($('#rleInput').value);
+  const target = normaliseRLE(round.answer);
+  const correct = userAns === target;
+  state.answered = true;
+  if (correct) awardCorrect(10, evt);
+  else awardWrong();
+  $('#feedbackSlot').appendChild(feedback(correct,
+    correct
+      ? round.explain
+      : `The correct encoding is <code>${round.answer}</code>. ${round.explain}`
+  ));
+  $('#checkBtn').disabled = true;
+  $('#rleInput').disabled = true;
+  $('#nextBtn').disabled = false;
+}
+
+function advanceL2(){
+  state.l2.idx++;
+  if (state.l2.idx >= ENCODE_ROUNDS.length){
+    SFX.levelup();
+    setTimeout(() => startLevel(3), 350);
+  } else {
+    renderLevel2();
+  }
+}
+
+/* ===========================================================
+   LEVEL 3
+   =========================================================== */
+function renderLevel3(){
+  state.answered = false;
+  const grid = GRIDS[state.l3.idx];
+  if (!grid) return startLevel(4);
+
+  const rowLen = grid.rows[0].length;
+  const flat = grid.rows.join('');
+  const pixelHTML = flat.split('').map(c => `<div class="pixel ${c}"></div>`).join('');
+
+  let totalRuns = 0;
+  grid.rows.forEach(row => {
+    let prev = '';
+    row.split('').forEach(c => { if (c !== prev){ totalRuns++; prev = c; } });
+  });
+  const originalCells = flat.length;
+  const compressedSlots = totalRuns * 2;
+
+  const choicesHTML = grid.options.map((opt, i) => `
+    <div class="choice" data-idx="${i}" onclick="answerL3(${i}, event)">
+      <span class="key">${String.fromCharCode(65+i)}</span>
+      <span>${opt.text}</span>
+    </div>
+  `).join('');
+
+  stage.innerHTML = `
+    <div class="panel">
+      <div class="level-tag">// LEVEL 03</div>
+      <h2 class="level-title">PIXELS &amp; RUNS</h2>
+      <p class="level-brief">
+        Real images compress row by row. Below is an 8x8 pixel image. ${grid.question}
+      </p>
+
+      <div style="text-align:center;">
+        <div class="pixel-grid" style="grid-template-columns: repeat(${rowLen}, 32px);">
+          ${pixelHTML}
+        </div>
+        <div class="grid-stats">
+          <div class="stat-card"><div class="lbl">ORIGINAL CELLS</div><div class="val">${originalCells}</div></div>
+          <div class="stat-card"><div class="lbl">TOTAL RUNS (RLE)</div><div class="val">${totalRuns}</div></div>
+          <div class="stat-card good"><div class="lbl">COMPRESSED SIZE</div><div class="val">${compressedSlots}</div></div>
+          <div class="stat-card good"><div class="lbl">SAVING</div><div class="val">${Math.round((1 - compressedSlots/originalCells)*100)}%</div></div>
+        </div>
+      </div>
+
+      <div class="choices" style="margin-top:22px;">${choicesHTML}</div>
+
+      <div id="feedbackSlot"></div>
+
+      <div class="actions">
+        <div class="round-info">QUESTION <span>${state.l3.idx + 1}</span> / ${GRIDS.length}</div>
+        <button class="btn" id="nextBtn" disabled onclick="advanceL3()">NEXT >></button>
+      </div>
+    </div>
+  `;
+}
+
+function answerL3(idx, evt){
+  if (state.answered) return;
+  state.answered = true;
+  const grid = GRIDS[state.l3.idx];
+  const opt = grid.options[idx];
+  document.querySelectorAll('.choice').forEach((el, i) => {
+    el.classList.add('disabled');
+    if (grid.options[i].correct) el.classList.add('correct');
+    else if (i === idx) el.classList.add('wrong');
+  });
+  if (opt.correct) awardCorrect(10, evt);
+  else awardWrong();
+  $('#feedbackSlot').appendChild(feedback(opt.correct, grid.explain));
+  $('#nextBtn').disabled = false;
+}
+
+function advanceL3(){
+  state.l3.idx++;
+  if (state.l3.idx >= GRIDS.length){
+    SFX.levelup();
+    setTimeout(() => startLevel(4), 350);
+  } else {
+    renderLevel3();
+  }
+}
+
+/* ===========================================================
+   LEVEL 4
+   =========================================================== */
+function renderLevel4(){
+  state.answered = false;
+
+  const cardsHTML = PATTERN_ROUND.patterns.map((p, i) => {
+    const cells = p.grid.map(c => `<div class="mini-pixel pixel ${c}"></div>`).join('');
+    return `
+      <div class="pattern-card" data-idx="${i}" onclick="answerL4(${i}, event)">
+        <div class="mini-grid" style="grid-template-columns: repeat(6, 14px);">${cells}</div>
+        <div class="pattern-name">${p.name}</div>
+      </div>
+    `;
+  }).join('');
+
+  stage.innerHTML = `
+    <div class="panel">
+      <div class="level-tag">// LEVEL 04</div>
+      <h2 class="level-title">WHEN DOES RLE WIN?</h2>
+      <p class="level-brief">
+        RLE only saves space when there are <b>long runs</b> of the same value. The fewer the runs, the better the compression. Click the pattern that will compress BEST.
+      </p>
+
+      <div class="pattern-row">${cardsHTML}</div>
+
+      <div id="feedbackSlot"></div>
+
+      <div class="actions">
+        <div class="round-info">FINAL CHALLENGE INCOMING</div>
+        <button class="btn" id="nextBtn" disabled onclick="advanceL4()">NEXT >></button>
+      </div>
+    </div>
+  `;
+}
+
+function answerL4(idx, evt){
+  if (state.answered) return;
+  state.answered = true;
+  const chosen = PATTERN_ROUND.patterns[idx];
+  const cards = document.querySelectorAll('.pattern-card');
+  cards.forEach((el, i) => {
+    el.classList.add('disabled');
+    if (PATTERN_ROUND.patterns[i].best) el.classList.add('correct');
+    else if (i === idx) el.classList.add('wrong');
+  });
+  const correct = !!chosen.best;
+  if (correct) awardCorrect(10, evt);
+  else awardWrong();
+  const stats = PATTERN_ROUND.patterns.map(p => `<li><b>${p.name}</b> - ${p.runs} runs</li>`).join('');
+  const explain = `
+    Run counts:<ul style="margin:6px 0 6px 18px;">${stats}</ul>
+    The fewer runs, the smaller the RLE output.
+    ${PATTERN_ROUND.patterns.find(p => p.best).explain}
+    Notice the <b>checkerboard</b> and <b>noise</b> would actually grow LARGER under RLE - that's why JPEGs of photos use a totally different strategy.
+  `;
+  $('#feedbackSlot').appendChild(feedback(correct, explain));
+  $('#nextBtn').disabled = false;
+}
+
+function advanceL4(){
+  SFX.levelup();
+  setTimeout(() => startLevel(5), 350);
+}
+
+/* ===========================================================
+   LEVEL 5
+   =========================================================== */
+function renderLevel5(){
+  state.answered = false;
+  const round = DECODE_ROUNDS[state.l5.idx];
+  if (!round) return finishGame();
+
+  stage.innerHTML = `
+    <div class="panel">
+      <div class="level-tag">// LEVEL 05 - BOSS</div>
+      <h2 class="level-title">REBUILD THE DATA</h2>
+      <p class="level-brief">
+        A file arrived in RLE form. Decode it back to the original. Because RLE is <b>lossless</b>, the result must be <i>identical</i> to what was compressed.
+      </p>
+
+      <div class="data-strip">
+        <div style="font-family:'VT323', monospace; font-size:48px; color: var(--cyan); letter-spacing:4px;">
+          ${round.code}
+        </div>
+        <div class="strip-label">// COMPRESSED INPUT - DECODE TO ORIGINAL</div>
+      </div>
+
+      <div class="input-area">
+        <label>>> DECODED OUTPUT</label>
+        <input type="text" id="decInput" placeholder="type the original sequence" autocomplete="off" spellcheck="false" />
+        <div class="input-hint">Spell out every character, e.g. <code>5A3B</code> &rarr; <code>AAAAABBB</code>. Case doesn't matter.</div>
+      </div>
+
+      <div id="feedbackSlot"></div>
+
+      <div class="actions">
+        <div class="round-info">BOSS ROUND <span>${state.l5.idx + 1}</span> / ${DECODE_ROUNDS.length}</div>
+        <div style="display:flex; gap:10px;">
+          <button class="btn pink" id="checkBtn" onclick="checkL5(event)">CHECK</button>
+          <button class="btn lime" id="nextBtn" disabled onclick="advanceL5()">NEXT >></button>
+        </div>
+      </div>
+    </div>
+  `;
+  const input = $('#decInput');
+  input.focus();
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter'){
+      if (!state.answered) checkL5(e);
+      else advanceL5();
+    } else if (e.key.length === 1){
+      SFX.type();
+    }
+  });
+}
+
+function checkL5(evt){
+  if (state.answered) return;
+  const round = DECODE_ROUNDS[state.l5.idx];
+  const user = $('#decInput').value.toUpperCase().replace(/\s/g,'');
+  const correct = user === round.answer.toUpperCase();
+  state.answered = true;
+  if (correct) awardCorrect(10, evt);
+  else awardWrong();
+  $('#feedbackSlot').appendChild(feedback(correct,
+    correct
+      ? round.explain
+      : `The original sequence is <code>${round.answer}</code>. ${round.explain}`
+  ));
+  $('#checkBtn').disabled = true;
+  $('#decInput').disabled = true;
+  $('#nextBtn').disabled = false;
+}
+
+function advanceL5(){
+  state.l5.idx++;
+  if (state.l5.idx >= DECODE_ROUNDS.length){
+    finishGame();
+  } else {
+    renderLevel5();
+  }
+}
+
+/* ===========================================================
+   FINAL VICTORY
+   =========================================================== */
+function finishGame(){
+  const max = (FILES.length + ENCODE_ROUNDS.length + GRIDS.length + 1 + DECODE_ROUNDS.length) * 10;
+  const pct = Math.round((state.score / max) * 100);
+  let grade = 'NOVICE';
+  let gradeColor = 'var(--dim)';
+  if (pct >= 90) { grade = 'CHAMPION'; gradeColor = 'var(--lime)'; }
+  else if (pct >= 70) { grade = 'EXPERT'; gradeColor = 'var(--cyan)'; }
+  else if (pct >= 50) { grade = 'APPRENTICE'; gradeColor = 'var(--amber)'; }
+
+  state.level = 5; updateHUD();
+  document.querySelectorAll('.progress .seg').forEach(s => { s.className = 'seg done'; });
+
+  SFX.victory();
+
+  setTimeout(() => {
+    for (let i = 0; i < 6; i++){
+      setTimeout(() => {
+        const x = Math.random() * window.innerWidth;
+        const y = Math.random() * 200 + 100;
+        burst(x, y, 12);
+      }, i * 150);
+    }
+  }, 200);
+
+  stage.innerHTML = `
+    <div class="panel">
+      <div class="victory">
+        <h1>>> COMPLETE</h1>
+        <div class="score-big">${state.score} / ${max}</div>
+        <div class="grade" style="border-color:${gradeColor}; color:${gradeColor};">[ ${grade} ]</div>
+        <p style="color:var(--dim); font-size:13px; max-width:520px; margin:0 auto 18px; line-height:1.7;">
+          You scored ${pct}%. Best streak: <b style="color:var(--pink);">x${state.bestStreak}</b>. Whether you aced it or stumbled on a checkerboard, you've now seen exactly how computers shrink the data we use every day.
+        </p>
+
+        <div class="takeaways">
+          <h3>// KEY TAKEAWAYS</h3>
+          <ul>
+            <li><b>Lossy</b> = throws data away to save space (JPEG, MP3, MP4). Used for photos, music, video.</li>
+            <li><b>Lossless</b> = keeps every bit (PNG, ZIP, FLAC, TXT). Used for code, archives, text, logos.</li>
+            <li><b>RLE</b> replaces runs of identical values with [count][value] - e.g. <code>AAAB</code> &rarr; <code>3A1B</code>.</li>
+            <li>RLE compresses brilliantly when runs are <b>long</b> (solid colours, simple graphics).</li>
+            <li>RLE makes files <b>bigger</b> when data is varied (checkerboards, photos, noise).</li>
+            <li>Real-world photos use clever lossy maths (JPEG); real-world archives use clever lossless tricks (DEFLATE/ZIP).</li>
+          </ul>
+        </div>
+
+        <button class="btn lime big" onclick="renderIntro()">>> PLAY AGAIN</button>
+      </div>
+    </div>
+  `;
+}
+
+function startLevel(n){
+  state.level = n;
+  state.answered = false;
+  updateHUD();
+  if (n === 1) renderLevel1();
+  else if (n === 2) renderLevel2();
+  else if (n === 3) renderLevel3();
+  else if (n === 4) renderLevel4();
+  else if (n === 5) renderLevel5();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+renderIntro();
+</script>
+</body>
+</html>
